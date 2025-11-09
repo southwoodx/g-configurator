@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Granola Configurator - Demo</title>
+  <style>
+    body { font-family: system-ui, Arial; background:#f7f7f8; margin:0; padding:24px; display:flex; justify-content:center;}
+    .app { width:100%; max-width:760px; }
+    .question { font-size:20px; min-height:48px; margin-bottom:12px; color:#222; }
+    .chat-input-container { display:flex; align-items:center; background:#fff; border:1px solid #e6e6e6; border-radius:24px; padding:8px 12px; box-shadow:0 1px 3px rgba(0,0,0,0.06); }
+    textarea.chat-input { flex:1; border:none; outline:none; resize:none; font-size:16px; line-height:1.3; padding:6px; background:transparent; }
+    button.send-btn { background:#10a37f; color:#fff; border:none; width:40px; height:40px; border-radius:20px; cursor:pointer; margin-left:8px; }
+    .response { margin-top:14px; background:#fff; border:1px solid #eee; padding:12px; border-radius:10px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="question" class="question"></div>
+
+    <div class="chat-input-container">
+      <textarea id="answer" class="chat-input" rows="1" placeholder="Type your answer..."></textarea>
+      <button id="send" class="send-btn">➤</button>
+    </div>
+
+    <div id="result" class="response" style="display:none;"></div>
+  </div>
+
+<script>
+  // QUESTIONS - edit these to your 10 questions
+  const questions = [
+    "What's your name?",
+    "Do you prefer sweet or savoury?",
+    "Do you like nuts?",
+    "Do you want fruit in your granola?",
+    "Preferred crunch level: soft/medium/crunchy?",
+    "Any allergies? (e.g. gluten, nuts, none)",
+    "Preferred sweetness: low/medium/high?",
+    "Do you like seeds (e.g. pumpkin, chia)?",
+    "Do you want added protein (e.g. whey/pea)?",
+    "Final comments or flavours to avoid?"
+  ];
+
+  let qIndex = 0;
+  const questionEl = document.getElementById('question');
+  const answerEl = document.getElementById('answer');
+  const sendBtn = document.getElementById('send');
+  const resultEl = document.getElementById('result');
+
+  // simple typewriter effect
+  function typeQuestion(text, cb) {
+    questionEl.textContent = '';
+    let i = 0;
+    const t = setInterval(() => {
+      questionEl.textContent += text.charAt(i);
+      i++;
+      if (i >= text.length) {
+        clearInterval(t);
+        if (cb) cb();
+      }
+    }, 28); // speed (ms per char)
+  }
+
+  function showNextQuestion() {
+    answerEl.value = '';
+    answerEl.focus();
+    if (qIndex < questions.length) {
+      typeQuestion(questions[qIndex]);
+    } else {
+      // finished - generate a demo recipe
+      generateRecipe();
+    }
+  }
+
+  // Simple example of collecting answers and producing a recipe
+  const answers = [];
+
+  sendBtn.addEventListener('click', submitAnswer);
+  answerEl.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); submitAnswer(); }
+  });
+
+  function submitAnswer() {
+    const ans = answerEl.value.trim();
+    if (!ans) return;
+    // store answer with question
+    answers.push({ question: questions[qIndex], answer: ans });
+    qIndex++;
+    if (qIndex < questions.length) {
+      // small delay to make it feel natural
+      setTimeout(showNextQuestion, 250);
+    } else {
+      setTimeout(showNextQuestion, 250);
+    }
+  }
+
+  // generate a simple recipe based on answers (demo logic)
+  function generateRecipe() {
+    questionEl.textContent = 'Creating your personalised granola recipe...';
+    // Example: very simple mapping
+    const name = (answers[0] && answers[0].answer) || 'Customer';
+    const wantsNuts = answers.find(a => a.question.includes('nuts') && /yes|y|like|sure/i.test(a.answer));
+    const wantsFruit = answers.find(a => a.question.includes('fruit') && /yes|y|like|sure/i.test(a.answer));
+    const sweetness = (answers.find(a => a.question.includes('sweetness')) || {}).answer || 'medium';
+    const crunch = (answers.find(a => a.question.includes('crunch')) || {}).answer || 'medium';
+    const seeds = answers.find(a => a.question.includes('seeds') && /yes|y|like/i.test(a.answer));
+
+    // sample recipe assembly
+    const parts = [
+      'Base: 400g rolled oats',
+      'Oil: 60g neutral oil (or olive oil if you prefer)',
+      (sweetness === 'low') ? 'Sweetener: 30g honey' : (sweetness === 'high') ? 'Sweetener: 90g honey' : 'Sweetener: 60g honey',
+      (wantsNuts ? 'Nuts: 100g mixed nuts (almonds, hazelnuts)' : 'Nuts: 0g'),
+      (wantsFruit ? 'Dried fruit: 100g (raisins, cranberries)' : 'Dried fruit: 0g'),
+      (seeds ? 'Seeds: 50g pumpkin and chia seeds' : 'Seeds: 0g'),
+      (crunch === 'crunchy' ? 'Bake: 160°C for 25–30 mins, stirring halfway' : 'Bake: 150°C for 15–20 mins, gentle stir halfway')
+    ];
+
+    const recipeHtml = `<strong>Hi ${escapeHtml(name)}!</strong><br><br>
+      Your custom granola recipe:<br><ul>${parts.map(p => '<li>' + escapeHtml(p) + '</li>').join('')}</ul>
+      <p><em>If you want to order, click the Order button below (demo only).</em></p>
+      <button id="orderBtn">Order this granola</button>`;
+
+    resultEl.innerHTML = recipeHtml;
+    resultEl.style.display = 'block';
+
+    // attach order handler
+    document.getElementById('orderBtn').addEventListener('click', () => {
+      alert('Order flow would open Stripe checkout. (Not implemented in this demo.)');
+    });
+
+    // Demo: also POST data to a demo endpoint (disabled by default)
+    // postResponses({ name, answers });
+  }
+
+  // small helper to escape HTML
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (s) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+  }
+
+  // Start the first question
+  showNextQuestion();
+</script>
+</body>
+</html>
